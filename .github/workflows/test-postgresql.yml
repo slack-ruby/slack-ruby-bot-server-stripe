@@ -1,37 +1,54 @@
 name: test-postgresql
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test-postgresql:
+    name: Test (Ruby ${{ matrix.entry.ruby }}, ActiveRecord ${{ matrix.entry.activerecord }}, PostgreSQL ${{ matrix.entry.postgresql }})
     runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v3
-      - name: Setup Firefox
-        uses: browser-actions/setup-firefox@latest
-        with:
-          firefox-version: "108.0"
-      - name: Download geckodriver
-        uses: browser-actions/setup-geckodriver@latest
-        with:
-          geckodriver-version: '0.32.0'
-      - run: geckodriver --version
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "2.7.7"
-      - uses: harmon758/postgresql-action@v1
-        with:
-          postgresql version: "14"
-          postgresql db: slack_ruby_bot_server_stripe__test
-          postgresql user: test
-          postgresql password: password
-      - name: Test
-        uses: GabrielBB/xvfb-action@v1
+    timeout-minutes: 15
+    env:
+      DATABASE_ADAPTER: activerecord
+      ACTIVERECORD_VERSION: ${{ matrix.entry.activerecord }}
+      DATABASE_URL: postgres://test:password@localhost/slack_ruby_bot_server_stripe_test
+    strategy:
+      fail-fast: false
+      matrix:
+        entry:
+          - { ruby: '3.4', activerecord: '~> 7.2.0', postgresql: '14' }
+          - { ruby: '4.1', activerecord: '~> 8.1', postgresql: '18' }
+    services:
+      postgresql:
+        image: postgres:${{ matrix.entry.postgresql }}
         env:
-          DATABASE_ADAPTER: activerecord
-          DATABASE_URL: postgres://test:password@127.0.0.1:5432/slack_ruby_bot_server_stripe__test
+          POSTGRES_DB: slack_ruby_bot_server_stripe_test
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test -d slack_ruby_bot_server_stripe_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check Out Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set Up Ruby
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          run: |
-            bundle install
-            bundle exec rake spec
+          ruby-version: ${{ matrix.entry.ruby }}
+          bundler-cache: true
+          cache-version: activerecord-${{ matrix.entry.activerecord }}
+      - name: Run Tests
+        run: xvfb-run --auto-servernum bundle exec rake spec

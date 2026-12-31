@@ -8,7 +8,7 @@ describe SlackRubyBotServer::Stripe::Commands::Subscription, vcr: { cassette_nam
   shared_examples_for 'subscription' do
     context 'on trial' do
       before do
-        team.update_attributes!(subscribed: false, subscribed_at: nil)
+        team.update!(subscribed: false, subscribed_at: nil)
       end
       it 'displays subscribe message' do
         expect(message: "#{SlackRubyBot.config.user} subscription").to respond_with_slack_message team.trial_text
@@ -34,7 +34,7 @@ describe SlackRubyBotServer::Stripe::Commands::Subscription, vcr: { cassette_nam
           )
         end
         before do
-          team.update_attributes!(subscribed: true, stripe_customer_id: customer['id'])
+          team.update!(subscribed: true, stripe_customer_id: customer['id'])
         end
         it 'displays subscription info' do
           customer_since = Time.at(customer.created).strftime('%B %d, %Y')

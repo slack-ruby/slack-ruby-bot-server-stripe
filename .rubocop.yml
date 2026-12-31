@@ -1,3 +1,10 @@
+AllCops:
+  NewCops: disable
+  SuggestExtensions: false
+
+Gemspec/RequiredRubyVersion:
+  Enabled: false
+
 Metrics:
   Enabled: false
 

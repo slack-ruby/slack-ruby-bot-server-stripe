@@ -72,7 +72,7 @@ describe SlackRubyBotServer::Stripe::Api::Endpoints::SubscriptionsEndpoint do
             plan: 'yearly',
             email: 'foo@bar.com'
           )
-          team.update_attributes!(subscribed: true, stripe_customer_id: customer['id'])
+          team.update!(subscribed: true, stripe_customer_id: customer['id'])
         end
         let(:new_source) { stripe_helper.generate_card_token }
         it 'updates a payment instrument' do

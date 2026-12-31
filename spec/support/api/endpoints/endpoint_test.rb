@@ -2,6 +2,8 @@
 
 require 'rack/test'
 require 'hyperclient'
+require 'faraday/follow_redirects'
+require 'faraday/rack'
 
 module SlackRubyBotServer
   module Stripe
@@ -22,7 +24,7 @@ module SlackRubyBotServer
                   conn.request :json
                   conn.response :json
                   conn.use Faraday::Response::RaiseError
-                  conn.use FaradayMiddleware::FollowRedirects
+                  conn.use Faraday::FollowRedirects::Middleware
                   conn.adapter Faraday::Adapter::Rack, app
                 end
               end

@@ -23,12 +23,28 @@ describe SlackRubyBotServer::Stripe::Models do
     end
     context '(re)subscribed' do
       before do
-        team.update_attributes!(subscribed: true)
+        team.update!(subscribed: true)
       end
       it 'resets subscription_expired_at' do
         expect(team).to have_received(:run_callbacks).with(:subscribed)
         expect(team.subscription_expired_at).to be nil
       end
+    end
+  end
+  context 'subscribed callback' do
+    let(:team) { Fabricate(:team) }
+    before do
+      allow(team).to receive(:run_callbacks).and_call_original
+    end
+    it 'is invoked once when the team subscribes' do
+      team.update!(subscribed: true)
+      team.update!(name: 'updated')
+      expect(team).to have_received(:run_callbacks).with(:subscribed).once
+    end
+    it 'is not invoked when the team unsubscribes' do
+      team.update!(subscribed: true)
+      team.update!(subscribed: false)
+      expect(team).to have_received(:run_callbacks).with(:subscribed).once
     end
   end
   context 'subscribed states' do
@@ -104,7 +120,7 @@ describe SlackRubyBotServer::Stripe::Models do
     let(:team) { Fabricate(:team) }
     context 'on trial' do
       before do
-        team.update_attributes!(subscribed: false, subscribed_at: nil)
+        team.update!(subscribed: false, subscribed_at: nil)
       end
       it 'returns trial message' do
         expect(team.subscription_text).to eq "Your trial subscription expires in 14 days. Subscribe your team at /subscribe?team_id=#{team.team_id}."
@@ -112,7 +128,7 @@ describe SlackRubyBotServer::Stripe::Models do
     end
     context 'with subscribed_at' do
       before do
-        team.update_attributes!(subscribed: true)
+        team.update!(subscribed: true)
       end
       it 'returns subscription info' do
         expect(team.subscription_text).to eq "Subscriber since #{team.subscribed_at.strftime('%B %d, %Y')}."
@@ -203,7 +219,7 @@ describe SlackRubyBotServer::Stripe::Models do
     let(:team) { Fabricate(:team) }
     context 'on trial' do
       before do
-        team.update_attributes!(subscribed: false, subscribed_at: nil)
+        team.update!(subscribed: false, subscribed_at: nil)
       end
       it 'raises error and does not callback' do
         expect(team).to_not receive(:run_callbacks).with(:unsubscribed)
@@ -212,7 +228,7 @@ describe SlackRubyBotServer::Stripe::Models do
     end
     context 'with subscribed_at' do
       before do
-        team.update_attributes!(subscribed: true, subscribed_at: 1.year.ago)
+        team.update!(subscribed: true, subscribed_at: 1.year.ago)
       end
       it 'cannot unsubscribe without a stripe customer' do
         expect(team).to_not receive(:run_callbacks).with(:unsubscribed)
@@ -260,7 +276,7 @@ describe SlackRubyBotServer::Stripe::Models do
     let(:team) { Fabricate(:team) }
     context 'on trial' do
       before do
-        team.update_attributes!(subscribed: false, subscribed_at: nil)
+        team.update!(subscribed: false, subscribed_at: nil)
       end
       it 'does not callback' do
         expect(team).to_not receive(:run_callbacks).with(:subscription_past_due)
@@ -269,7 +285,7 @@ describe SlackRubyBotServer::Stripe::Models do
     end
     context 'with subscription_past_due_at a day ago' do
       before do
-        team.update_attributes!(
+        team.update!(
           subscribed: true,
           subscribed_at: 1.year.ago,
           subscription_past_due_at: 1.day.ago,
@@ -283,7 +299,7 @@ describe SlackRubyBotServer::Stripe::Models do
     end
     context 'with subscription_past_due_at more than 3 days ago' do
       before do
-        team.update_attributes!(
+        team.update!(
           subscribed: true,
           subscribed_at: 1.year.ago,
           subscription_past_due_at: 4.days.ago,

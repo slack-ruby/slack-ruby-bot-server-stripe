@@ -12,6 +12,16 @@ describe 'Subscribe', js: true, type: :feature do
       find('#subscribe', visible: false)
     end
   end
+  context 'with team_id' do
+    let!(:team) { Fabricate(:team) }
+    before do
+      SlackRubyBotServer::Stripe.config.subscription_plan_amount = 3999
+      visit "/subscribe?team_id=#{team.team_id}"
+    end
+    it 'displays the team and the price' do
+      expect(find('#messages')).to have_text("Subscribe team #{team.name} for $39.99 a year.")
+    end
+  end
   unless ENV['CI']
     context 'stripe' do
       before do

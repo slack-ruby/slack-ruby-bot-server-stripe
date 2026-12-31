@@ -12,11 +12,7 @@ module SlackRubyBotServer
         ::Stripe.api_key = value
       end
 
-      attr_accessor :stripe_api_publishable_key
-      attr_accessor :subscription_plan_id
-      attr_accessor :subscription_plan_amount
-      attr_accessor :trial_duration
-      attr_accessor :root_url
+      attr_accessor :stripe_api_publishable_key, :subscription_plan_id, :subscription_plan_amount, :trial_duration, :root_url
 
       def reset!
         self.stripe_api_publishable_key = ENV['STRIPE_API_PUBLISHABLE_KEY']

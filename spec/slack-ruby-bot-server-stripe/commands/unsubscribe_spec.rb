@@ -8,7 +8,7 @@ describe SlackRubyBotServer::Stripe::Commands::Unsubscribe, vcr: { cassette_name
   shared_examples_for 'unsubscribe' do
     context 'on trial' do
       before do
-        team.update_attributes!(subscribed: false, subscribed_at: nil)
+        team.update!(subscribed: false, subscribed_at: nil)
       end
       it 'displays all set message' do
         expect(message: "#{SlackRubyBot.config.user} unsubscribe").to respond_with_slack_message "You don't have a paid subscription, all set."
@@ -16,7 +16,7 @@ describe SlackRubyBotServer::Stripe::Commands::Unsubscribe, vcr: { cassette_name
     end
     context 'with subscribed_at' do
       before do
-        team.update_attributes!(subscribed: true, subscribed_at: 1.year.ago)
+        team.update!(subscribed: true, subscribed_at: 1.year.ago)
       end
       it 'displays subscription info' do
         expect(message: "#{SlackRubyBot.config.user} unsubscribe").to respond_with_slack_message "You don't have a paid subscription, all set."
@@ -36,7 +36,7 @@ describe SlackRubyBotServer::Stripe::Commands::Unsubscribe, vcr: { cassette_name
           )
         end
         before do
-          team.update_attributes!(
+          team.update!(
             subscribed: true,
             stripe_customer_id: customer['id'],
             activated_user_id: 'u-activated-user-id'
@@ -68,7 +68,7 @@ describe SlackRubyBotServer::Stripe::Commands::Unsubscribe, vcr: { cassette_name
   context 'subscribed team' do
     let!(:team) { Fabricate(:team, subscribed: true) }
     before do
-      team.update_attributes!(activated_user_id: 'u-activated-user-id')
+      team.update!(activated_user_id: 'u-activated-user-id')
     end
     it_behaves_like 'unsubscribe'
     context 'with another team' do

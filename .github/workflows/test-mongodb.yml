@@ -1,36 +1,52 @@
----
 name: test-mongodb
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test-mongodb:
+    name: Test (Ruby ${{ matrix.entry.ruby }}, Mongoid ${{ matrix.entry.mongoid }}, MongoDB ${{ matrix.entry.mongodb }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_ADAPTER: mongoid
+      MONGOID_VERSION: ${{ matrix.entry.mongoid }}
+      JSON_VERSION: ${{ matrix.entry.json }}
+    strategy:
+      fail-fast: false
+      matrix:
+        entry:
+          # ActiveSupport versions used by Mongoid 7 and 8 don't work with json 3
+          - { ruby: '3.4', mongoid: '~> 7.6.0', mongodb: '5.0', json: '~> 2.0' }
+          - { ruby: '3.4', mongoid: '~> 8.1.0', mongodb: '7.0', json: '~> 2.0' }
+          - { ruby: '4.1', mongoid: '~> 9.1', mongodb: '8.0', json: '>= 0' }
+    services:
+      mongodb:
+        image: mongo:${{ matrix.entry.mongodb }}
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
-      - name: Setup Firefox
-        uses: browser-actions/setup-firefox@latest
+      - name: Check Out Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set Up Ruby
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
-          firefox-version: "108.0"
-      - name: Download geckodriver
-        uses: browser-actions/setup-geckodriver@latest
-        with:
-          geckodriver-version: '0.32.0'
-      - run: geckodriver --version
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "2.7.7"
-      - name: Start MongoDB
-        uses: supercharge/mongodb-github-action@1.7.0
-        with:
-          mongodb-version: "5"
-          mongodb-db: slack-ruby-bot-server-stripe_test
-      - name: Test
-        uses: GabrielBB/xvfb-action@v1
-        env:
-          DATABASE_ADAPTER: mongoid
-        with:
-          run: |
-            bundle install
-            bundle exec rake
+          ruby-version: ${{ matrix.entry.ruby }}
+          bundler-cache: true
+          cache-version: mongoid-${{ matrix.entry.mongoid }}
+      - name: Run Tests
+        run: xvfb-run --auto-servernum bundle exec rake spec

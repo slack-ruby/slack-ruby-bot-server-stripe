@@ -5,7 +5,7 @@
     <script src="/scripts/url.min.js"></script>
     <script src="/scripts/messages.js"></script>
     <script src='https://checkout.stripe.com/checkout.js'></script>
-    <% team = Team.where(team_id: request['team_id']).first %>
+    <% team = Team.where(team_id: request.params['team_id']).first %>
   </head>
   <body style="text-align: center">
     <p>

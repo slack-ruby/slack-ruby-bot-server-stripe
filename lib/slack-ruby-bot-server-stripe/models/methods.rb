@@ -12,6 +12,7 @@ module SlackRubyBotServer
           define_model_callbacks :subscribed, only: [:after]
           before_validation :update_subscribed_at
           before_validation :update_subscription_expired_at
+          before_update :track_subscribed_change
           after_update :subscribed!
         end
 
@@ -77,7 +78,7 @@ module SlackRubyBotServer
             }
           )
 
-          update_attributes!(
+          update!(
             subscribed: true,
             subscribed_at: Time.now.utc,
             stripe_customer_id: customer['id'],
@@ -107,7 +108,7 @@ module SlackRubyBotServer
 
           run_callbacks :unsubscribed do
             active_stripe_subscription.delete(at_period_end: true)
-            update_attributes!(subscribed: false, stripe_customer_id: nil)
+            update!(subscribed: false, stripe_customer_id: nil)
           end
         end
 
@@ -218,7 +219,7 @@ module SlackRubyBotServer
 
           run_callbacks :subscription_past_due do
             # use subscription_past_due_text to tell users to update their cc
-            update_attributes!(
+            update!(
               subscription_past_due_at: subscription_past_due_at || Time.now.utc,
               subscription_past_due_informed_at: Time.now.utc
             )
@@ -230,7 +231,7 @@ module SlackRubyBotServer
 
           run_callbacks :subscription_expired do
             # use subscribe_text to tell users to (re)subscribe
-            update_attributes!(
+            update!(
               subscribed: false,
               subscription_expired_at: Time.now.utc
             )
@@ -247,7 +248,7 @@ module SlackRubyBotServer
 
           run_callbacks :trial_expiring do
             # use trial_text to inform users
-            update_attributes!(trial_informed_at: Time.now.utc)
+            update!(trial_informed_at: Time.now.utc)
           end
         end
 
@@ -313,8 +314,14 @@ module SlackRubyBotServer
           end
         end
 
+        # changes are cleared before after_update runs in newer versions of ActiveRecord and Mongoid
+        def track_subscribed_change
+          @subscribed_changed_to_true = subscribed? && subscribed_changed?
+          true
+        end
+
         def subscribed!
-          return unless subscribed? && subscribed_changed?
+          return unless @subscribed_changed_to_true
 
           run_callbacks :subscribed do
             # use subscribed_text to inform users
