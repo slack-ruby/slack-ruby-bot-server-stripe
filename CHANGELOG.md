@@ -6,6 +6,7 @@
 * [#18](https://github.com/slack-ruby/slack-ruby-bot-server-stripe/pull/18): Fix: `subscribed` callback not called with newer versions of Mongoid and ActiveRecord - [@dblock](https://github.com/dblock).
 * [#18](https://github.com/slack-ruby/slack-ruby-bot-server-stripe/pull/18): Fix: `undefined method update_attributes!` with ActiveRecord 6.1 and newer - [@dblock](https://github.com/dblock).
 * [#18](https://github.com/slack-ruby/slack-ruby-bot-server-stripe/pull/18): Fix: `/subscribe` page fails with Rack 3.1 and newer - [@dblock](https://github.com/dblock).
+* [#17](https://github.com/slack-ruby/slack-ruby-bot-server-stripe/pull/17): Run Danger with danger-pr-comment, and remove the hardcoded bot token - [@dblock](https://github.com/dblock).
 * Your contribution here.
 
 #### 0.2.0 (2023/11/15)
